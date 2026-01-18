@@ -4,11 +4,11 @@ import json
 import urllib.parse
 import asyncio
 from datetime import datetime
-from typing import Dict, Any, Callable, Tuple, Optional
+from typing import Any, Callable, Optional
 from asgiref.sync import sync_to_async
 
 from .types import RemoteFlagsConfig, SelectedVariant, RemoteFlagsResponse
-from .utils import REQUEST_HEADERS, EXPOSURE_EVENT, prepare_common_query_params, generate_traceparent 
+from .utils import REQUEST_HEADERS, EXPOSURE_EVENT, prepare_common_query_params, generate_traceparent
 
 logger = logging.getLogger(__name__)
 logging.getLogger("httpx").setLevel(logging.ERROR)
@@ -38,13 +38,13 @@ class RemoteFeatureFlagsProvider:
         self._sync_client: httpx.Client = httpx.Client(**httpx_client_parameters)
         self._request_params_base = prepare_common_query_params(self._token, version)
 
-    async def aget_all_variants(self, context: Dict[str, Any]) -> Optional[Dict[str, SelectedVariant]]:
+    async def aget_all_variants(self, context: dict[str, Any]) -> Optional[dict[str, SelectedVariant]]:
         """
-        Asynchronously gets all feature flag variants for the current user context from remote server.  
+        Asynchronously gets all feature flag variants for the current user context from remote server.
         :param Dict[str, Any] context: Context dictionary containing user attributes and rollout context
         :return: A dictionary mapping flag keys to their selected variants, or None if the call fails
         """
-        flags: Optional[Dict[str, SelectedVariant]] = None
+        flags: Optional[dict[str, SelectedVariant]] = None
         try:
             params = self._prepare_query_params(context)
             start_time = datetime.now()
@@ -54,12 +54,12 @@ class RemoteFeatureFlagsProvider:
             self._instrument_call(start_time, end_time)
             flags = self._handle_response(response)
         except Exception:
-            logger.exception(f"Failed to get remote variants")
+            logger.exception("Failed to get remote variants")
 
         return flags
 
     async def aget_variant_value(
-        self, flag_key: str, fallback_value: Any, context: Dict[str, Any]
+        self, flag_key: str, fallback_value: Any, context: dict[str, Any]
     ) -> Any:
         """
         Gets the selected variant value of a feature flag variant for the current user context from remote server.
@@ -74,7 +74,7 @@ class RemoteFeatureFlagsProvider:
         return variant.variant_value
 
     async def aget_variant(
-        self, flag_key: str, fallback_value: SelectedVariant, context: Dict[str, Any], reportExposure: bool = True
+        self, flag_key: str, fallback_value: SelectedVariant, context: dict[str, Any], reportExposure: bool = True
     ) -> SelectedVariant:
         """
         Asynchronously gets the selected variant  of a feature flag variant for the current user context from remote server.
@@ -109,7 +109,7 @@ class RemoteFeatureFlagsProvider:
             logger.exception(f"Failed to get remote variant for flag '{flag_key}'")
             return fallback_value
 
-    async def ais_enabled(self, flag_key: str, context: Dict[str, Any]) -> bool:
+    async def ais_enabled(self, flag_key: str, context: dict[str, Any]) -> bool:
         """
         Asynchronously checks if a feature flag is enabled for the given context.
 
@@ -117,13 +117,13 @@ class RemoteFeatureFlagsProvider:
         :param Dict[str, Any] context: Context dictionary containing user attributes and rollout context
         """
         variant_value = await self.aget_variant_value(flag_key, False, context)
-        return variant_value == True
+        return variant_value is True
 
     async def atrack_exposure_event(
         self,
         flag_key: str,
         variant: SelectedVariant,
-        context: Dict[str, Any]):
+        context: dict[str, Any]):
         """
         Manually tracks a feature flagging exposure event asynchronously to Mixpanel.
         This is intended to provide flexibility for when individual exposure events are reported when using `get_all_variants` for the user at once with exposure event reporting
@@ -144,13 +144,13 @@ class RemoteFeatureFlagsProvider:
             )
 
 
-    def get_all_variants(self, context: Dict[str, Any]) -> Optional[Dict[str, SelectedVariant]]:
+    def get_all_variants(self, context: dict[str, Any]) -> Optional[dict[str, SelectedVariant]]:
         """
-        Synchronously gets all feature flag variants for the current user context from remote server.  
+        Synchronously gets all feature flag variants for the current user context from remote server.
         :param Dict[str, Any] context: Context dictionary containing user attributes and rollout context
         :return: A dictionary mapping flag keys to their selected variants, or None if the call fails
         """
-        flags: Optional[Dict[str, SelectedVariant]] = None
+        flags: Optional[dict[str, SelectedVariant]] = None
         try:
             params = self._prepare_query_params(context)
             start_time = datetime.now()
@@ -160,12 +160,12 @@ class RemoteFeatureFlagsProvider:
             self._instrument_call(start_time, end_time)
             flags = self._handle_response(response)
         except Exception:
-            logger.exception(f"Failed to get remote variants")
+            logger.exception("Failed to get remote variants")
 
         return flags
 
     def get_variant_value(
-        self, flag_key: str, fallback_value: Any, context: Dict[str, Any]
+        self, flag_key: str, fallback_value: Any, context: dict[str, Any]
     ) -> Any:
         """
         Synchronously gets the value of a feature flag variant from remote server.
@@ -180,7 +180,7 @@ class RemoteFeatureFlagsProvider:
         return variant.variant_value
 
     def get_variant(
-        self, flag_key: str, fallback_value: SelectedVariant, context: Dict[str, Any], reportExposure: bool = True
+        self, flag_key: str, fallback_value: SelectedVariant, context: dict[str, Any], reportExposure: bool = True
     ) -> SelectedVariant:
         """
         Synchronously gets the selected variant for a feature flag from remote server.
@@ -212,7 +212,7 @@ class RemoteFeatureFlagsProvider:
             logging.exception(f"Failed to get remote variant for flag '{flag_key}'")
             return fallback_value
 
-    def is_enabled(self, flag_key: str, context: Dict[str, Any]) -> bool:
+    def is_enabled(self, flag_key: str, context: dict[str, Any]) -> bool:
         """
         Synchronously checks if a feature flag is enabled for the given context.
 
@@ -220,13 +220,13 @@ class RemoteFeatureFlagsProvider:
         :param Dict[str, Any] context: Context dictionary containing user attributes and rollout context
         """
         variant_value = self.get_variant_value(flag_key, False, context)
-        return variant_value == True
+        return variant_value is True
 
     def track_exposure_event(
         self,
         flag_key: str,
         variant: SelectedVariant,
-        context: Dict[str, Any]):
+        context: dict[str, Any]):
         """
         Manually tracks a feature flagging exposure event synchronously to Mixpanel.
         This is intended to provide flexibility for when individual exposure events are reported when using `get_all_variants` for the user at once with exposure event reporting
@@ -244,8 +244,8 @@ class RemoteFeatureFlagsProvider:
             )
 
     def _prepare_query_params(
-        self, context: Dict[str, Any], flag_key: Optional[str] = None
-    ) -> Dict[str, str]:
+        self, context: dict[str, Any], flag_key: Optional[str] = None
+    ) -> dict[str, str]:
         params = self._request_params_base.copy()
         context_json = json.dumps(context).encode("utf-8")
         url_encoded_context = urllib.parse.quote(context_json)
@@ -268,8 +268,8 @@ class RemoteFeatureFlagsProvider:
         variant: SelectedVariant,
         start_time: Optional[datetime] = None,
         end_time: Optional[datetime] = None,
-    ) -> Dict[str, Any]:
-        tracking_properties: Dict[str, Any] = {
+    ) -> dict[str, Any]:
+        tracking_properties: dict[str, Any] = {
             "Experiment name": flag_key,
             "Variant name": variant.variant_key,
             "$experiment_type": "feature_flag",
@@ -289,12 +289,12 @@ class RemoteFeatureFlagsProvider:
 
         return tracking_properties
 
-    def _handle_response(self, response: httpx.Response) -> Dict[str, SelectedVariant]:
+    def _handle_response(self, response: httpx.Response) -> dict[str, SelectedVariant]:
         response.raise_for_status()
         flags_response = RemoteFlagsResponse.model_validate(response.json())
         return flags_response.flags
 
-    def _lookup_flag_in_response(self, flag_key: str, flags: Dict[str, SelectedVariant], fallback_value: SelectedVariant) -> Tuple[SelectedVariant, bool]:
+    def _lookup_flag_in_response(self, flag_key: str, flags: dict[str, SelectedVariant], fallback_value: SelectedVariant) -> tuple[SelectedVariant, bool]:
         if flag_key in flags:
             return flags[flag_key], False
         else:

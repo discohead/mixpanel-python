@@ -4,7 +4,7 @@ import respx
 import httpx
 import threading
 from unittest.mock import Mock, patch
-from typing import Any, Dict, Optional, List
+from typing import Any, Optional
 from itertools import chain, repeat
 from .types import LocalFlagsConfig, ExperimentationFlag, RuleSet, Variant, Rollout, FlagTestUsers, ExperimentationFlags, VariantOverride, SelectedVariant
 from .local_feature_flags import LocalFeatureFlagsProvider
@@ -19,12 +19,12 @@ def create_test_flag(
     variants: Optional[list[Variant]] = None,
     variant_override: Optional[VariantOverride] = None,
     rollout_percentage: float = 100.0,
-    runtime_evaluation_legacy_definition: Optional[Dict] = None,
-    runtime_evaluation_rule: Optional[Dict] = None,
-    test_users: Optional[Dict[str, str]] = None,
+    runtime_evaluation_legacy_definition: Optional[dict] = None,
+    runtime_evaluation_rule: Optional[dict] = None,
+    test_users: Optional[dict[str, str]] = None,
     experiment_id: Optional[str] = None,
     is_experiment_active: Optional[bool] = None,
-    variant_splits: Optional[Dict[str, float]] = None,
+    variant_splits: Optional[dict[str, float]] = None,
     hash_salt: Optional[str] = None) -> ExperimentationFlag:
     if variants is None:
         variants = [
@@ -64,7 +64,7 @@ def create_test_flag(
     )
 
 
-def create_flags_response(flags: List[ExperimentationFlag]) -> httpx.Response:
+def create_flags_response(flags: list[ExperimentationFlag]) -> httpx.Response:
     if flags is None:
         flags = []
     response_data = ExperimentationFlags(flags=flags).model_dump()
@@ -88,12 +88,14 @@ class TestLocalFeatureFlagsProviderAsync:
         await self._flags.__aexit__(None, None, None)
         await self._flags_with_polling.__aexit__(None, None, None)
 
-    async def setup_flags(self, flags: List[ExperimentationFlag]):
+    async def setup_flags(self, flags: list[ExperimentationFlag]):
         respx.get("https://api.mixpanel.com/flags/definitions").mock(
             return_value=create_flags_response(flags))
         await self._flags.astart_polling_for_definitions()
 
-    async def setup_flags_with_polling(self, flags_in_order: List[List[ExperimentationFlag]] = [[]]):
+    async def setup_flags_with_polling(self, flags_in_order: list[list[ExperimentationFlag]] = None):
+        if flags_in_order is None:
+            flags_in_order = [[]]
         responses = [create_flags_response(flag) for flag in flags_in_order]
 
         respx.get("https://api.mixpanel.com/flags/definitions").mock(
@@ -400,7 +402,7 @@ class TestLocalFeatureFlagsProviderAsync:
         result = self._flags.get_variant_value(TEST_FLAG_KEY, "fallback", context)
         assert result == "fallback"
 
-    def user_context_with_properties(self, properties: Dict[str, Any]) -> Dict[str, Any]:
+    def user_context_with_properties(self, properties: dict[str, Any]) -> dict[str, Any]:
         context = {"distinct_id": DISTINCT_ID, "custom_properties": properties}
         return context
 
@@ -547,7 +549,7 @@ class TestLocalFeatureFlagsProviderAsync:
         assert properties["$is_experiment_active"] == is_experiment_active
 
         if use_qa_user:
-            assert properties["$is_qa_tester"] == True
+            assert properties["$is_qa_tester"] is True
         else:
             assert properties.get("$is_qa_tester") is None
 
@@ -616,20 +618,20 @@ class TestLocalFeatureFlagsProviderAsync:
     async def test_are_flags_ready_returns_true_when_flags_loaded(self):
         flag = create_test_flag()
         await self.setup_flags([flag])
-        assert self._flags.are_flags_ready() == True
+        assert self._flags.are_flags_ready() is True
 
     @respx.mock
     async def test_are_flags_ready_returns_true_when_empty_flags_loaded(self):
-        flag = create_test_flag()
+        _ = create_test_flag()
         await self.setup_flags([])
-        assert self._flags.are_flags_ready() == True
+        assert self._flags.are_flags_ready() is True
 
 
     @respx.mock
     async def test_is_enabled_returns_false_for_nonexistent_flag(self):
         await self.setup_flags([])
         result = self._flags.is_enabled("nonexistent_flag", USER_CONTEXT)
-        assert result == False
+        assert result is False
 
     @respx.mock
     async def test_is_enabled_returns_true_for_true_variant_value(self):
@@ -639,7 +641,7 @@ class TestLocalFeatureFlagsProviderAsync:
         flag = create_test_flag(variants=variants, rollout_percentage=100.0)
         await self.setup_flags([flag])
         result = self._flags.is_enabled(TEST_FLAG_KEY, USER_CONTEXT)
-        assert result == True
+        assert result is True
 
     @respx.mock
     async def test_get_variant_value_uses_most_recent_polled_flag(self):
@@ -675,7 +677,9 @@ class TestLocalFeatureFlagsProviderSync:
     def teardown_method(self):
         self._flags_with_polling.__exit__(None, None, None)
 
-    def setup_flags_with_polling(self, flags_in_order: List[List[ExperimentationFlag]] = [[]]):
+    def setup_flags_with_polling(self, flags_in_order: list[list[ExperimentationFlag]] = None):
+        if flags_in_order is None:
+            flags_in_order = [[]]
         responses = [create_flags_response(flag) for flag in flags_in_order]
 
         respx.get("https://api.mixpanel.com/flags/definitions").mock(

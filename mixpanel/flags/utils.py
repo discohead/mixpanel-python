@@ -1,10 +1,8 @@
 import uuid
-import httpx
-from typing import Dict
 
 EXPOSURE_EVENT = "$experiment_started"
 
-REQUEST_HEADERS: Dict[str, str] = {
+REQUEST_HEADERS: dict[str, str] = {
     'X-Scheme': 'https',
     'X-Forwarded-Proto': 'https',
     'Content-Type': 'application/json'
@@ -26,17 +24,17 @@ def _fnv1a64(data: bytes) -> int:
     :param data: Bytes to hash
     :return: 64-bit hash value
     """
-    FNV_prime = 0x100000001b3
+    fnv_prime = 0x100000001b3
     hash_value = 0xcbf29ce484222325
 
     for byte in data:
         hash_value ^= byte
-        hash_value *= FNV_prime
+        hash_value *= fnv_prime
         hash_value &= 0xffffffffffffffff  # Keep it 64-bit
 
     return hash_value
 
-def prepare_common_query_params(token: str, sdk_version: str) -> Dict[str, str]:
+def prepare_common_query_params(token: str, sdk_version: str) -> dict[str, str]:
     """Prepare common query string parameters for feature flag evaluation.
 
     :param token: The project token

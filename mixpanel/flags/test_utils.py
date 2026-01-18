@@ -1,7 +1,5 @@
 import re
 import pytest
-import random
-import string
 from .utils import generate_traceparent, normalized_hash
 
 class TestUtils:

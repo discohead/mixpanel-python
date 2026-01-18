@@ -66,3 +66,58 @@ commands = [
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+
+[tool.mypy]
+python_version = "3.9"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+strict_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+show_error_codes = true
+exclude = [
+    "test_.*\\.py$",
+    "docs/",
+    "build/",
+    "dist/",
+    "demo/",
+]
+
+[[tool.mypy.overrides]]
+module = "json_logic.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "responses.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "respx.*"
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+exclude = ["demo/", "docs/", "build/", "dist/"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "N", "UP", "B", "C4"]
+ignore = [
+    "E501",  # Line length handled by formatter
+    "N818",  # Exception naming (breaking API change)
+    "N803",  # Argument naming (breaking API change for reportExposure)
+]
+
+[tool.coverage.run]
+source = ["mixpanel"]
+omit = ["*/test_*.py", "*/tests/*"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+]

@@ -1,0 +1,46 @@
+name: BTAR Analysis
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Python dependencies
+        run: |
+          pip install -e ".[test,dev]"
+          pip install mypy ruff pytest-cov
+
+      - name: Install BTAR
+        run: |
+          git clone https://github.com/jaredmcfarland/btar.git /tmp/btar
+          cd /tmp/btar && npm install && npm run build && npm link
+
+      - name: Run Tests with Coverage
+        run: python -m coverage run -m pytest -q
+
+      - name: Run BTAR Analysis
+        run: btar analyze . --ratchet
+
+      - name: Upload Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: btar-report
+          path: .btar-score

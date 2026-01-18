@@ -546,7 +546,7 @@ class TestConsumer:
                 status=500,
                 match=[urlencoded_params_matcher({"ip": "0", "verbose": "1", "data": '{"foo":"bar"}'})],
             )
-            with pytest.raises(mixpanel.MixpanelException) as exc:
+            with pytest.raises(mixpanel.MixpanelException):
                 self.consumer.send('events', '{"foo":"bar"}')
 
     def test_consumer_override_api_host(self):
@@ -595,7 +595,7 @@ class TestBufferedConsumer:
         assert self.log == [('events', ['Event'])]
 
     def test_buffer_fills_up(self):
-        for i in range(self.MAX_LENGTH - 1):
+        for _i in range(self.MAX_LENGTH - 1):
             self.consumer.send('events', '"Event"')
         assert len(self.log) == 0
 
@@ -626,7 +626,7 @@ class TestBufferedConsumer:
 
             with pytest.raises(mixpanel.MixpanelException) as excinfo:
                 consumer.flush()
-            assert excinfo.value.message == '[%s]' % broken_json
+            assert excinfo.value.message == f'[{broken_json}]'
             assert excinfo.value.endpoint == 'events'
 
     def test_send_remembers_api_key(self):
