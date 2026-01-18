@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """This is the official Mixpanel client library for Python.
 
 Mixpanel client libraries allow for tracking events and setting properties on
@@ -48,7 +47,7 @@ def json_dumps(data, cls=None):
     return json.dumps(data, separators=(',', ':'), cls=cls)
 
 
-class Mixpanel():
+class Mixpanel:
     """Instances of Mixpanel are used for all events and profile updates.
 
     :param str token: your project's Mixpanel token
@@ -559,7 +558,7 @@ class MixpanelException(Exception):
     pass
 
 
-class Consumer(object):
+class Consumer:
     """
     A consumer that sends an HTTP request directly to the Mixpanel service, one
     per call to :meth:`~.send`.
@@ -588,10 +587,10 @@ class Consumer(object):
             retry_limit=4, retry_backoff_factor=0.25, verify_cert=True):
         # TODO: With next major version, make the above args kwarg-only, and reorder them.
         self._endpoints = {
-            'events': events_url or 'https://{}/track'.format(api_host),
-            'people': people_url or 'https://{}/engage'.format(api_host),
-            'groups': groups_url or 'https://{}/groups'.format(api_host),
-            'imports': import_url or 'https://{}/import'.format(api_host),
+            'events': events_url or f'https://{api_host}/track',
+            'people': people_url or f'https://{api_host}/engage',
+            'groups': groups_url or f'https://{api_host}/groups',
+            'imports': import_url or f'https://{api_host}/import',
         }
 
         self._verify_cert = verify_cert
@@ -631,7 +630,7 @@ class Consumer(object):
             The *api_secret* parameter.
         """
         if endpoint not in self._endpoints:
-            raise MixpanelException('No such endpoint "{0}". Valid endpoints are one of {1}'.format(endpoint, self._endpoints.keys()))
+            raise MixpanelException(f'No such endpoint "{endpoint}". Valid endpoints are one of {self._endpoints.keys()}')
 
         self._write_request(self._endpoints[endpoint], json_message, api_key, api_secret)
 
@@ -666,16 +665,16 @@ class Consumer(object):
 
         try:
             response_dict = response.json()
-        except ValueError:
-            raise MixpanelException('Cannot interpret Mixpanel server response: {0}'.format(response.text))
+        except ValueError as err:
+            raise MixpanelException(f'Cannot interpret Mixpanel server response: {response.text}') from err
 
         if response_dict['status'] != 1:
-            raise MixpanelException('Mixpanel error: {0}'.format(response_dict['error']))
+            raise MixpanelException('Mixpanel error: {}'.format(response_dict['error']))
 
         return True  # <- TODO: remove return val with major release.
 
 
-class BufferedConsumer(object):
+class BufferedConsumer:
     """
     A consumer that maintains per-endpoint buffers of messages and then sends
     them in batches. This can save bandwidth and reduce the total amount of
@@ -741,7 +740,7 @@ class BufferedConsumer(object):
             The *api_key* parameter.
         """
         if endpoint not in self._buffers:
-            raise MixpanelException('No such endpoint "{0}". Valid endpoints are one of {1}'.format(endpoint, self._buffers.keys()))
+            raise MixpanelException(f'No such endpoint "{endpoint}". Valid endpoints are one of {self._buffers.keys()}')
 
         if not isinstance(api_key, tuple):
             api_key = (api_key, api_secret)
@@ -768,7 +767,7 @@ class BufferedConsumer(object):
 
         while buf:
             batch = buf[:self._max_size]
-            batch_json = '[{0}]'.format(','.join(batch))
+            batch_json = '[{}]'.format(','.join(batch))
             try:
                 self._consumer.send(endpoint, batch_json, api_key=self._api_key)
             except MixpanelException as orig_e:

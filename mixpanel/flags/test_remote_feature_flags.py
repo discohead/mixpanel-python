@@ -2,14 +2,13 @@ import pytest
 import httpx
 import respx
 import asyncio
-from typing import Dict
 from unittest.mock import Mock
 from .types import RemoteFlagsConfig, RemoteFlagsResponse, SelectedVariant
 from .remote_feature_flags import RemoteFeatureFlagsProvider
 
 ENDPOINT = "https://api.mixpanel.com/flags"
 
-def create_success_response(assigned_variants_per_flag: Dict[str, SelectedVariant]) -> httpx.Response:
+def create_success_response(assigned_variants_per_flag: dict[str, SelectedVariant]) -> httpx.Response:
     serialized_response = RemoteFlagsResponse(code=200, flags=assigned_variants_per_flag).model_dump()
     return httpx.Response(status_code=200, json=serialized_response)
 
@@ -28,7 +27,7 @@ class TestRemoteFeatureFlagsProviderAsync:
         respx.get(ENDPOINT).mock(side_effect=httpx.RequestError("Network error"))
 
         result = await self._flags.aget_variant_value("test_flag", "control", {"distinct_id": "user123"})
-        assert result == "control" 
+        assert result == "control"
 
     @respx.mock
     async def test_get_variant_value_is_fallback_if_bad_response_format(self):
@@ -67,7 +66,7 @@ class TestRemoteFeatureFlagsProviderAsync:
         self.mock_tracker.assert_called_once()
 
     @respx.mock
-    async def test_get_variant_value_does_not_track_exposure_event_if_fallback(self): 
+    async def test_get_variant_value_does_not_track_exposure_event_if_fallback(self):
         respx.get(ENDPOINT).mock(side_effect=httpx.RequestError("Network error"))
         await self._flags.aget_variant_value("test_flag", "control", {"distinct_id": "user123"})
         self.mock_tracker.assert_not_called()
@@ -78,7 +77,7 @@ class TestRemoteFeatureFlagsProviderAsync:
             return_value=create_success_response({"test_flag": SelectedVariant(variant_key="enabled", variant_value=True)}))
 
         result = await self._flags.ais_enabled("test_flag", {"distinct_id": "user123"})
-        assert result == True
+        assert result is True
 
     @respx.mock
     async def test_ais_enabled_returns_false_for_false_variant_value(self):
@@ -86,7 +85,7 @@ class TestRemoteFeatureFlagsProviderAsync:
             return_value=create_success_response({"test_flag": SelectedVariant(variant_key="disabled", variant_value=False)}))
 
         result = await self._flags.ais_enabled("test_flag", {"distinct_id": "user123"})
-        assert result == False
+        assert result is False
 
     @respx.mock
     async def test_aget_all_variants_returns_all_variants_from_api(self):
@@ -199,7 +198,7 @@ class TestRemoteFeatureFlagsProviderSync:
             return_value=create_success_response({"test_flag": SelectedVariant(variant_key="enabled", variant_value=True)}))
 
         result = self._flags.is_enabled("test_flag", {"distinct_id": "user123"})
-        assert result == True
+        assert result is True
 
     @respx.mock
     def test_is_enabled_returns_false_for_false_variant_value(self):
@@ -207,7 +206,7 @@ class TestRemoteFeatureFlagsProviderSync:
             return_value=create_success_response({"test_flag": SelectedVariant(variant_key="disabled", variant_value=False)}))
 
         result = self._flags.is_enabled("test_flag", {"distinct_id": "user123"})
-        assert result == False
+        assert result is False
 
     @respx.mock
     def test_get_all_variants_returns_all_variants_from_api(self):

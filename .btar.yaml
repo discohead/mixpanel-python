@@ -1,0 +1,15 @@
+thresholds:
+  type_strictness: 0
+  lint_errors: 0
+  test_coverage: 70
+
+exclude:
+  - demo/**
+  - docs/**
+  - dist/**
+  - build/**
+  - "*.egg-info/**"
+  - test_*.py
+  - "**/test_*.py"
+
+languages: []  # Auto-detect
